@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Comic Quiz – presenter</title>
@@ -146,6 +147,7 @@ function view(){
    <div class="opts">${netBadge()}
     <button class="hbtn${G.mode==='auto'?' on':''}" data-act="mode">Mode: ${G.mode==='auto'?'Auto':'Manual'}</button>
     <button class="hbtn${G.extra?' on':''}" data-act="extra">Extra question: ${G.extra?'On':'Off'}</button>
+    <button class="hbtn${G.hints?' on':''}" data-act="hints">Spanish hints: ${G.hints?'On':'Off'}</button>
     <button class="hbtn" data-act="full">Full screen</button>${newBtn()}
     <button class="startb" data-act="start" ${n?'':'disabled'} aria-label="Start the quiz">${burst('START!')}</button></div></div></div>
   </div>`;
@@ -154,7 +156,7 @@ function view(){
   <div class="qbar"><span class="tag">Question ${G.qi+1} / ${L.length}</span><span class="sp"></span>
    ${rev?`<span class="cnt">${right} of ${n} got it right</span><button class="hbtn big" data-act="next" id="nx">${nextLabel()}</button>`
    :`<span class="cnt" id="acnt">Answers: ${Object.keys(G.ans).length} / ${n}</span><button class="hbtn" data-act="primary">Show answer</button><span class="timer" id="tmr"><b>${DUR}</b></span>`}</div>
-  <div class="qmid">${av(G.qi*5+(rev?3:2))}<div class="bub">${rev?`<h2>${esc(q.f)}</h2>`:`<h2>${esc(q.q)}</h2><p>${esc(q.es)}</p>`}</div></div>
+  <div class="qmid">${av(G.qi*5+(rev?3:2))}<div class="bub">${rev?`<h2>${esc(q.f)}</h2>`:`<h2>${esc(q.q)}</h2>${G.hints?`<p>${esc(q.es)}</p>`:''}`}</div></div>
   <div class="ans">${q.o.map((o,i)=>`<div class="c${i}${rev&&i!==q.c?' off':''}">${burst(WORDS[i])}${esc(o)}${rev?`<span class="n">${c[i]} ${c[i]===1?'vote':'votes'}</span>`:''}${rev&&i===q.c?'<span class="stamp">Correct!</span>':''}</div>`).join('')}</div></div>`}
  const T=L.length;
  return `<div class="scr"><h2 class="ttl">Great job, <span>heroes!</span></h2><div class="corner">${newBtn()}</div><div class="fin"><div class="roll" id="roll">
@@ -177,6 +179,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='start')start();else if(a==='next')next();else if(a==='primary')primary();else if(a==='full')full();
  else if(a==='mode'){G.mode=G.mode==='auto'?'manual':'auto';save();render()}
  else if(a==='extra'){G.extra=!G.extra;save();render();pub()}
+ else if(a==='hints'){G.hints=!G.hints;save();render()}
  else if(a==='new'){if(sure)newGame();else{sure=true;render();setTimeout(()=>{if(sure){sure=false;render()}},4000)}}
 });
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;
