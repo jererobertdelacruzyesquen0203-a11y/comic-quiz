@@ -44,6 +44,11 @@ body{min-height:100vh;display:grid;place-items:center}
 /* question + answer */
 .qbar{display:flex;align-items:center;gap:2cqw}
 .qbar .sp{flex:1}
+.who{flex:1;display:flex;justify-content:flex-end;padding-left:1cqw}
+.who .av{width:3.8cqw;margin-left:-.9cqw;font-size:.45cqw;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.room h3 em{text-shadow:none}
+.room h3,.ttl{text-shadow:-.18cqw -.18cqw 0 #fff,.18cqw -.18cqw 0 #fff,-.18cqw .18cqw 0 #fff,.3cqw .3cqw 0 #fff}
+.opts .net{padding:.1cqw 1cqw .1cqw .7cqw;border-width:.2cqw}
 .tag{font-family:Bangers,Impact,sans-serif;font-size:2.4cqw;background:var(--ink);color:var(--yel);padding:.3cqw 1.4cqw}
 .cnt{font-weight:800;font-size:1.8cqw;background:var(--paper);border:.3cqw solid var(--ink);padding:.3cqw 1.2cqw}
 .timer{--p:1;width:8cqw;aspect-ratio:1;border-radius:50%;border:.4cqw solid var(--ink);background:conic-gradient(var(--red) calc(var(--p)*360deg),#fff 0);display:grid;place-items:center}
@@ -83,14 +88,14 @@ body{min-height:100vh;display:grid;place-items:center}
 </style>
 </head>
 <body class="dots">
-<main class="stage dots" id="stage"><div class="scr"><h2 class="ttl">Loading the <span>Comic Quiz</span>…</h2></div></main>
+<main class="stage rays ph-lobby" id="stage"><div class="scr"><h2 class="ttl">Loading the <span>Comic Quiz</span>…</h2></div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="shared.js"></script>
 <script>
 {
-const KEY='cq-host-v1',DUR=15,AUTO=8;
+const KEY='cq-host-v1',DUR=20,AUTO=8;
 const $=id=>document.getElementById(id);
 const fresh=()=>({room:String(1000+Math.floor(Math.random()*9000)),phase:'lobby',qi:-1,mode:'manual',extra:false,players:{},order:[],ans:{},counts:[0,0,0,0],endAt:0,nextAt:0,seq:Date.now()%1e9,fin:[]});
 let G=null;try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -152,7 +157,7 @@ function view(){
   </div>`;
  if(G.phase==='q'||G.phase==='reveal'){const rev=G.phase==='reveal',c=G.counts,right=G.order.filter(id=>G.players[id].res[G.qi]).length;
   return `<div class="scr">
-  <div class="qbar"><span class="tag">Question ${G.qi+1} / ${L.length}</span><span class="sp"></span>
+  <div class="qbar"><span class="tag">Question ${G.qi+1} / ${L.length}</span>${rev?'<span class="sp"></span>':'<span class="who" id="who" aria-label="Who answered"></span>'}
    ${rev?`<span class="cnt">${right} of ${n} got it right</span><button class="hbtn big" data-act="next" id="nx">${nextLabel()}</button>`
    :`<span class="cnt" id="acnt">Answers: ${Object.keys(G.ans).length} / ${n}</span><button class="hbtn" data-act="primary">Show answer</button><span class="timer" id="tmr"><b>${DUR}</b></span>`}</div>
   <div class="qmid">${av(G.qi*5+(rev?3:2))}<div class="bub">${rev?`<h2>${esc(q.f)}</h2>`:`<h2>${esc(q.q)}</h2>`}</div></div>
@@ -163,9 +168,10 @@ function view(){
   </div></div></div>`;
 }
 function nextLabel(){const last=G.qi>=QL().length-1,base=last?'See the heroes':'Next';if(!G.nextAt)return base+' &#9654;';return `${base} in ${Math.max(0,Math.ceil((G.nextAt-Date.now())/1000))}`}
-function upd(){const a=$('acnt'),m=$('tmr');if(a)a.textContent=`Answers: ${Object.keys(G.ans).length} / ${G.order.length}`;
+function upd(){const a=$('acnt'),m=$('tmr'),w=$('who'),k=Object.keys(G.ans);
+ if(w){let n=w.childElementCount;for(;n<Math.min(k.length,14);n++)w.insertAdjacentHTML('beforeend',av(G.players[k[n]].hero))}if(a)a.textContent=`Answers: ${Object.keys(G.ans).length} / ${G.order.length}`;
  if(m){const l=Math.max(0,(G.endAt-Date.now())/1000);m.style.setProperty('--p',l/DUR);m.firstChild.textContent=Math.ceil(l)}}
-function render(){$('stage').innerHTML=view();if(G.phase==='q')upd();if(G.phase==='end')credits()}
+function render(){const st=$('stage');st.className='stage rays ph-'+G.phase;st.innerHTML=view();if(G.phase==='q')upd();if(G.phase==='end')credits()}
 function credits(){
  const r=$('roll');if(!r||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const d=r.scrollHeight-r.parentElement.clientHeight;if(d<=4)return;

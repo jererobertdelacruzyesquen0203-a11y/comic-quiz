@@ -14,7 +14,16 @@
 body{min-height:100dvh}
 #app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;font-size:14px}
-.ph b{font-family:Bangers,Impact,sans-serif;font-weight:400;font-size:28px;letter-spacing:.03em}
+.ph b{font-family:Bangers,Impact,sans-serif;font-weight:400;font-size:28px;letter-spacing:.03em;text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,3px 3px 0 #fff}
+.ph>span{background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:1px 10px}
+.ph>.tally{background:var(--ink);color:var(--yel);border:3px solid var(--ink)}.ph>.ptm{background:var(--yel);border:3px solid var(--ink);padding:0}
+.center.card,.res.card{flex:0 0 auto;margin:auto 0;padding:28px 16px}
+.card{background:var(--paper);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:18px 16px}
+.form{display:flex;flex-direction:column;gap:12px}
+.herohit{position:relative;width:200px;aspect-ratio:1;display:grid;place-items:center}
+.herohit>.bw{position:absolute;inset:0;--sh:4px}
+.herohit .burst{width:100%;height:100%;animation:spin 6s linear infinite}
+.herohit .av{position:relative;width:128px;font-size:12px;animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
 .ph b span{color:var(--red)}
 .tally{background:var(--ink);color:var(--yel);padding:3px 12px;border-radius:999px}
 .fld{display:flex;flex-direction:column;gap:6px;font-weight:800;font-size:15px}
@@ -49,8 +58,8 @@ body{min-height:100dvh}
 .codein input{font:800 30px Bangers,Impact,sans-serif;letter-spacing:.3em;text-align:center}
 </style>
 </head>
-<body class="dots">
-<div id="app"><div class="center"><h2>Comic Quiz</h2><p>Loading…</p></div></div>
+<body class="rays">
+<div id="app"><div class="center card"><h2>Comic Quiz</h2><p>Loading…</p></div></div>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="shared.js"></script>
@@ -80,25 +89,25 @@ function screen(){
  return 'end';
 }
 function view(k){
- if(k==='code')return `${head('')}<div class="center"><h2>Join the game!</h2><p>Write the room code from the big screen.</p>
+ if(k==='code')return `${head('')}<div class="center card"><h2>Join the game!</h2><p>Write the room code from the big screen.</p>
   <form class="codein" id="cf"><input id="ci" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Room code" placeholder="0000"><button class="big" style="margin:0;width:auto;padding:0 18px;position:static">Go</button></form></div>`;
- if(k==='form')return `${head()}<div class="ok">Room ${esc(room)} found</div>
+ if(k==='form')return `${head()}<div class="card form"><div class="ok">Room ${esc(room)} found</div>
   <label class="fld">Your name<input id="nm" value="${esc(me.name)}" maxlength="14" autocomplete="off" enterkeyhint="done"></label>
   <div class="fld">Pick your hero<div class="pick">${HERO.map((h,i)=>`<button data-h="${i}" aria-pressed="${i===me.hero}">${av(i)}${h.n}</button>`).join('')}</div></div>
-  <p class="err" id="er"></p><button class="big" id="ready">I'm ready!</button>`;
- if(k==='wait')return `${head()}<div class="center"><div class="spin">${burst('Hi!')}</div><h2>Connecting…</h2><p>One moment, hero.</p></div>`;
- if(k==='lobby1')return `${head()}<div class="center">${av(me.hero)}<h2>You're in, ${esc(me.name)}!</h2><p>Look at the big screen.<br>The game starts soon.</p><button class="lnk" data-edit>Change name or hero</button></div>`;
- if(k==='lobby0')return `${head()}<div class="center"><div class="spin">${burst('Wait')}</div><h2>Joining…</h2><p>Saying hello to the big screen.</p><button class="lnk" data-edit>Change name or hero</button></div>`;
+  <p class="err" id="er"></p></div><button class="big" id="ready">I'm ready!</button>`;
+ if(k==='wait')return `${head()}<div class="center card"><div class="spin">${burst('Hi!')}</div><h2>Connecting…</h2><p>One moment, hero.</p></div>`;
+ if(k==='lobby1')return `${head()}<div class="center card">${av(me.hero)}<h2>You're in, ${esc(me.name)}!</h2><p>Look at the big screen.<br>The game starts soon.</p><button class="lnk" data-edit>Change name or hero</button></div>`;
+ if(k==='lobby0')return `${head()}<div class="center card"><div class="spin">${burst('Wait')}</div><h2>Joining…</h2><p>Saying hello to the big screen.</p><button class="lnk" data-edit>Change name or hero</button></div>`;
  if(k[0]==='q'){const n=`<span>Question ${S.qi+1} / ${S.total}</span><span class="ptm" id="ptm"></span>`;
   if(my[S.qi]==null)return `${head(n)}<div class="pans">${S.o.map((o,i)=>`<button class="c${i}" data-a="${i}">${burst(WORDS[i])}${esc(o)}</button>`).join('')}</div>`;
-  return `${head(n)}<div class="center"><div class="spin">${burst('Sent!')}</div><h2>${WORDS[my[S.qi]]}</h2><p>Answer sent. Wait for the others…</p></div>`}
+  const a=my[S.qi];return `${head(n)}<div class="center card"><div class="herohit"><span class="bw"><span class="burst c${a}"></span></span>${av(me.hero)}</div><h2>${WORDS[a]}</h2><p>${esc(HERO[me.hero].n)} sent your answer!<br>Wait for the others…</p></div>`}
  const r=myRes(),tally=`<span class="tally">&#10003; ${sum(r)} &nbsp;&#10007; ${r.length-sum(r)}</span>`;
- if(k[0]==='r'){const a=my[S.qi],ok=a!=null&&a===S.c;return `${head(tally)}<div class="res">${ok
+ if(k[0]==='r'){const a=my[S.qi],ok=a!=null&&a===S.c;return `${head(tally)}<div class="res card">${ok
   ?`<span class="bw"><span class="burst" style="background:var(--yel)">Correct!<small>Well done!</small></span></span><p>Great, hero!</p>`
   :`<span class="bw"><span class="burst" style="background:var(--red);color:#fff">${a==null?'Too slow!':'Oops!'}</span></span><p>The answer was: ${esc(S.o[S.c])}</p>`}</div>`}
- return `${head('')}<div class="res"><span class="bw"><span class="burst" style="background:var(--yel)">Great job!<small>${sum(r)} of ${S.total}</small></span></span>${marks(r.length?r:Array(S.total).fill(0))}<p>Thanks for playing!</p></div>`;
+ return `${head('')}<div class="res card"><span class="bw"><span class="burst" style="background:var(--yel)">Great job!<small>${sum(r)} of ${S.total}</small></span></span>${marks(r.length?r:Array(S.total).fill(0))}<p>Thanks for playing!</p></div>`;
 }
-function render(force){const k=screen();if(k!==lastKey||force){lastKey=k;$('app').innerHTML=view(k)}tickTimer();
+function render(force){const k=screen();if(k!==lastKey||force){lastKey=k;document.body.className='rays ph-'+(k[0]==='q'?'q':k[0]==='r'?'reveal':k==='end'?'end':'lobby');$('app').innerHTML=view(k)}tickTimer();
  const e=$('net');if(e){e.className='net'+(online?' on':'');e.textContent=online?'Online':'Connecting…'}}
 function tickTimer(){const t=$('ptm');if(t&&S&&S.phase==='q')t.textContent=Math.max(0,Math.ceil(S.left-(Date.now()-rcv)/1000))}
 

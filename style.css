@@ -21,10 +21,19 @@ button:disabled{cursor:not-allowed}
 .mk{width:28px;aspect-ratio:1;border:3px solid var(--ink);display:grid;place-items:center;font-weight:800;font-size:16px;line-height:1}
 .mk.y{background:var(--yel)}.mk.x{background:#E4E0EA;color:var(--mute)}
 
-.net{display:inline-flex;align-items:center;gap:6px;font-weight:800}
+.net{display:inline-flex;align-items:center;gap:6px;font-weight:800;background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:1px 10px 1px 7px}
 .net::before{content:"";width:.7em;height:.7em;border-radius:50%;background:#C9C2D6;border:2px solid var(--ink)}
 .net.on::before{background:#2FBF5B}
 
+/* comic sunburst background: slow-turning rays + halftone dots at the edges; colour changes with the game phase */
+.rays{position:relative;isolation:isolate;--r1:#FFE688;--r2:#FFD94D}
+.rays::before{content:"";position:absolute;inset:-100%;z-index:-2;background:repeating-conic-gradient(from 0deg,var(--r1) 0 6deg,var(--r2) 6deg 12deg);animation:spin 160s linear infinite;transition:filter .6s}
+.rays::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(circle,rgba(30,27,46,.2) 1.7px,transparent 2.1px);background-size:15px 15px;-webkit-mask-image:radial-gradient(ellipse at 50% 50%,transparent 38%,#000 92%);mask-image:radial-gradient(ellipse at 50% 50%,transparent 38%,#000 92%)}
+body.rays::before{position:fixed;inset:auto;left:50%;top:50%;width:300vmax;height:300vmax;margin:-150vmax 0 0 -150vmax}
+body.rays::after{position:fixed}
+.ph-q{--r1:#D3E8FF;--r2:#BBDBFF}
+.ph-reveal{--r1:#FFDDB8;--r2:#FFCB94}
+.ph-end{--r1:#EBDFFF;--r2:#DCCBFF}
 @keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
 @keyframes pulse{50%{transform:scale(1.08)}}
 @keyframes slam{from{opacity:0;transform:rotate(-8deg) scale(2.4)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
