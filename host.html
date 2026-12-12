@@ -101,7 +101,12 @@ const fresh=()=>({room:String(1000+Math.floor(Math.random()*9000)),phase:'lobby'
 let G=null;try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!G||!G.room||!G.players)G=fresh();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
-const QL=()=>G.extra?QS.concat([EXTRA]):QS;
+const base=()=>G.extra?QS.concat([EXTRA]):QS;
+const QL=()=>G.qo&&G.phase!=='lobby'?G.qo:base();
+/* mix the answers for each game: the right one lands on every colour, never the same colour twice in a row */
+const rnd=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function shuffleQs(){const L=base();let pos;do{pos=rnd(L.map((_,i)=>i%4))}while(pos.some((p,i)=>i&&p===pos[i-1]));
+ G.qo=L.map((q,i)=>{const o=rnd(q.o.filter((_,k)=>k!==q.c));o.splice(pos[i],0,q.o[q.c]);return {q:q.q,f:q.f,o,c:pos[i]}})}
 const joinURL=()=>location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'')+'?r='+G.room;
 const resOf=(id,n)=>Array.from({length:n},(_,k)=>G.players[id]&&G.players[id].res[k]?1:0);
 let N=null,online=0,sure=false,qrCache='',qrFor='';
@@ -130,7 +135,7 @@ function pub(){
  save();N.pub('state',s,true);
 }
 
-function start(){if(!G.order.length)return;G.qi=0;ask()}
+function start(){if(!G.order.length)return;shuffleQs();G.qi=0;ask()}
 function ask(){G.phase='q';G.ans={};G.endAt=Date.now()+DUR*1000;render();pub()}
 function reveal(){const q=QL()[G.qi];G.counts=[0,0,0,0];G.order.forEach(id=>{const a=G.ans[id];if(a!=null)G.counts[a]++;G.players[id].res[G.qi]=a===q.c?1:0});
  G.phase='reveal';G.nextAt=G.mode==='auto'?Date.now()+AUTO*1000:0;render();pub()}
