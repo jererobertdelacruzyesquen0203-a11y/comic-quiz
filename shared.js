@@ -52,13 +52,13 @@ const marks=r=>`<span class="mks">${r.map(v=>`<span class="mk ${+v?'y':'x'}">${+
 
 const WORDS=['POW!','ZAP!','BAM!','WHAM!'];
 const QS=[
- {q:'Where was Kevin Feige born?',es:'¿Dónde nació Kevin Feige?',o:['Boston','London','Madrid','Tokyo'],c:0,f:'He was born in Boston, USA, in 1973.'},
- {q:'How many times did USC say “NO” to Kevin?',es:'¿Cuántas veces le dijo que NO la universidad USC?',o:['2','3','5','10'],c:2,f:'Five NOs! The sixth time, they said YES. He never gave up.'},
- {q:'What was Marvel’s big problem in the 1990s?',es:'¿Cuál era el gran problema de Marvel en los años 90?',o:['No money','No actors','No comics','No cinemas'],c:0,f:'Marvel went bankrupt and sold Spider-Man and the X-Men.'},
- {q:'Which film came out first, in 2008?',es:'¿Qué película salió primero, en 2008?',o:['Iron Man','Captain America','Thor','The Avengers'],c:0,f:'Iron Man came out first. Captain America is first in the story, not in cinemas.'},
- {q:'Who bought Marvel in 2009?',es:'¿Quién compró Marvel en 2009?',o:['Disney','Netflix','Sony','Warner Bros.'],c:0,f:'Disney paid four billion dollars.'},
- {q:'Which Marvel film was nominated for Best Picture?',es:'¿Qué película de Marvel fue nominada a Mejor Película?',o:['Black Panther','Iron Man','Thor','Ant-Man'],c:0,f:'Black Panther: the first superhero film nominated for Best Picture.'}];
-const EXTRA={q:'In 2005, what did Marvel give the bank as a guarantee?',es:'En 2005, ¿qué le dio Marvel al banco como garantía?',o:['Ten heroes','Its cinemas','Its offices','Kevin’s house'],c:0,f:'Ten heroes for a $525 million loan. A huge risk… but it worked.'};
+ {q:'Where was Kevin Feige born?',o:['Boston','London','Madrid','Tokyo'],c:0,f:'He was born in Boston, USA, in 1973.'},
+ {q:'How many times did USC say “NO” to Kevin?',o:['2','3','5','10'],c:2,f:'Five NOs! The sixth time, they said YES. He never gave up.'},
+ {q:'What was Marvel’s big problem in the 1990s?',o:['No money','No actors','No comics','No cinemas'],c:0,f:'Marvel went bankrupt and sold Spider-Man and the X-Men.'},
+ {q:'Which film came out first, in 2008?',o:['Iron Man','Captain America','Thor','The Avengers'],c:0,f:'Iron Man came out first. Captain America is first in the story, not in cinemas.'},
+ {q:'Who bought Marvel in 2009?',o:['Disney','Netflix','Sony','Warner Bros.'],c:0,f:'Disney paid four billion dollars.'},
+ {q:'Which Marvel film was nominated for Best Picture?',o:['Black Panther','Iron Man','Thor','Ant-Man'],c:0,f:'Black Panther: the first superhero film nominated for Best Picture.'}];
+const EXTRA={q:'In 2005, what did Marvel give the bank as a guarantee?',o:['Ten heroes','Its cinemas','Its offices','Kevin’s house'],c:0,f:'Ten heroes for a $525 million loan. A huge risk… but it worked.'};
 
 /* final list in mixed order: one who did well, one who did less well; the best land in the middle */
 const mix=a=>{const s=a.slice().sort((x,y)=>sum(y.r)-sum(x.r)),h=Math.ceil(s.length/2),hi=s.slice(0,h).reverse(),lo=s.slice(h),L=[],R=[];
