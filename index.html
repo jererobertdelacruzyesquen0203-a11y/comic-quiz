@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFD23F">
+<title>Comic Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+body{min-height:100dvh}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;font-size:14px}
+.ph b{font-family:Bangers,Impact,sans-serif;font-weight:400;font-size:28px;letter-spacing:.03em}
+.ph b span{color:var(--red)}
+.tally{background:var(--ink);color:var(--yel);padding:3px 12px;border-radius:999px}
+.fld{display:flex;flex-direction:column;gap:6px;font-weight:800;font-size:15px}
+.fld input{font:600 18px Rubik,sans-serif;border:3px solid var(--ink);padding:10px 12px;background:#fff;min-height:50px;width:100%}
+.ok{background:#E3F5E8;border:3px solid var(--ink);padding:6px 10px;font-weight:800}
+.err{color:var(--red);font-weight:800;margin:0;min-height:1.5em}
+.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}
+.pick button{border:0;background:none;padding:2px;display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:11px;line-height:1.15;gap:4px;text-align:center}
+.pick .av{width:94%;font-size:7px;transition:transform .15s}
+.pick button[aria-pressed=true] .av{transform:scale(1.06);box-shadow:0 0 0 4px var(--yel),0 0 0 7px var(--ink)}
+.big{margin-top:auto;background:var(--red);color:#fff;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);min-height:60px;font-family:Bangers,Impact,sans-serif;font-size:30px;letter-spacing:.05em;width:100%;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom))}
+.big:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px}
+.center .av{width:150px;font-size:14px}
+.center h2{font-size:42px}
+.center p{margin:0;font-weight:600;font-size:17px}
+.spin{width:120px;aspect-ratio:1}
+.spin .burst{width:100%;height:100%;background:var(--yel);font-size:28px;animation:spin 3s linear infinite}
+.lnk{background:none;border:0;text-decoration:underline;font-weight:700;color:var(--mute);min-height:44px}
+.pans{flex:1;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:12px}
+.pans button{display:flex;align-items:center;gap:12px;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);color:#fff;font-weight:800;font-size:24px;padding:6px 14px 6px 8px;text-align:left;min-height:84px}
+.pans button:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+.pans .burst{width:72px;aspect-ratio:1;background:#fff;color:var(--ink);font-size:17px}
+.ptm{font-family:Bangers,Impact,sans-serif;font-weight:400;font-size:24px;background:var(--yel);border:3px solid var(--ink);border-radius:50%;width:44px;height:44px;display:grid;place-items:center}
+.res{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.res>.bw{display:block;width:min(240px,70vw);--sh:5px;animation:slam .5s cubic-bezier(.2,1.5,.4,1) both}
+.res .burst{width:100%;aspect-ratio:1;font-size:36px}
+.res .burst small{display:block;font-size:26px;margin-top:6px}
+.res p{margin:0;font-weight:700;font-size:17px}
+.res .mks{justify-content:center}
+.codein{display:flex;gap:10px}
+.codein input{font:800 30px Bangers,Impact,sans-serif;letter-spacing:.3em;text-align:center}
+</style>
+</head>
+<body class="dots">
+<div id="app"><div class="center"><h2>Comic Quiz</h2><p>Loading…</p></div></div>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="shared.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+let room=(new URLSearchParams(location.search).get('r')||'').replace(/\D/g,'').slice(0,4);
+let me=null;try{me=JSON.parse(localStorage.getItem('cq-me'))}catch(e){}
+if(!me||!me.id)me={id:Math.random().toString(36).slice(2,10),name:'',hero:0};
+const saveMe=()=>{try{localStorage.setItem('cq-me',JSON.stringify(me))}catch(e){}};saveMe();
+const sk=k=>'cq-'+room+'-'+k;
+const sget=(k,d)=>{try{const v=sessionStorage.getItem(sk(k));return v==null?d:JSON.parse(v)}catch(e){return d}};
+const sset=(k,v)=>{try{sessionStorage.setItem(sk(k),JSON.stringify(v))}catch(e){}};
+let joined=false,my={},S=null,N=null,online=0,lastKey='',rcv=0,lastSeq=0;
+
+const head=x=>`<div class="ph"><b>Comic <span>Quiz</span></b>${x||`<span id="net" class="net${online?' on':''}">${online?'Online':'Connecting…'}</span>`}</div>`;
+const inRoom=()=>!!S&&(','+S.ids+',').includes(','+me.id+',');
+const myRes=()=>S&&S.res&&S.res[me.id]?S.res[me.id].split(''):[];
+
+function screen(){
+ if(!room)return 'code';
+ if(!joined)return 'form';
+ if(!S)return 'wait';
+ if(S.phase==='lobby')return 'lobby'+(inRoom()?1:0);
+ if(S.phase==='q')return 'q'+S.qi+(my[S.qi]!=null?'s':'');
+ if(S.phase==='reveal')return 'r'+S.qi;
+ return 'end';
+}
+function view(k){
+ if(k==='code')return `${head('')}<div class="center"><h2>Join the game!</h2><p>Write the room code from the big screen.</p>
+  <form class="codein" id="cf"><input id="ci" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Room code" placeholder="0000"><button class="big" style="margin:0;width:auto;padding:0 18px;position:static">Go</button></form></div>`;
+ if(k==='form')return `${head()}<div class="ok">Room ${esc(room)} found</div>
+  <label class="fld">Your name<input id="nm" value="${esc(me.name)}" maxlength="14" autocomplete="off" enterkeyhint="done"></label>
+  <div class="fld">Pick your hero<div class="pick">${HERO.map((h,i)=>`<button data-h="${i}" aria-pressed="${i===me.hero}">${av(i)}${h.n}</button>`).join('')}</div></div>
+  <p class="err" id="er"></p><button class="big" id="ready">I'm ready!</button>`;
+ if(k==='wait')return `${head()}<div class="center"><div class="spin">${burst('Hi!')}</div><h2>Connecting…</h2><p>One moment, hero.</p></div>`;
+ if(k==='lobby1')return `${head()}<div class="center">${av(me.hero)}<h2>You're in, ${esc(me.name)}!</h2><p>Look at the big screen.<br>The game starts soon.</p><button class="lnk" data-edit>Change name or hero</button></div>`;
+ if(k==='lobby0')return `${head()}<div class="center"><div class="spin">${burst('Wait')}</div><h2>Joining…</h2><p>Saying hello to the big screen.</p><button class="lnk" data-edit>Change name or hero</button></div>`;
+ if(k[0]==='q'){const n=`<span>Question ${S.qi+1} / ${S.total}</span><span class="ptm" id="ptm"></span>`;
+  if(my[S.qi]==null)return `${head(n)}<div class="pans">${S.o.map((o,i)=>`<button class="c${i}" data-a="${i}">${burst(WORDS[i])}${esc(o)}</button>`).join('')}</div>`;
+  return `${head(n)}<div class="center"><div class="spin">${burst('Sent!')}</div><h2>${WORDS[my[S.qi]]}</h2><p>Answer sent. Wait for the others…</p></div>`}
+ const r=myRes(),tally=`<span class="tally">&#10003; ${sum(r)} &nbsp;&#10007; ${r.length-sum(r)}</span>`;
+ if(k[0]==='r'){const a=my[S.qi],ok=a!=null&&a===S.c;return `${head(tally)}<div class="res">${ok
+  ?`<span class="bw"><span class="burst" style="background:var(--yel)">Correct!<small>Well done!</small></span></span><p>Great, hero!</p>`
+  :`<span class="bw"><span class="burst" style="background:var(--red);color:#fff">${a==null?'Too slow!':'Oops!'}</span></span><p>The answer was: ${esc(S.o[S.c])}</p>`}</div>`}
+ return `${head('')}<div class="res"><span class="bw"><span class="burst" style="background:var(--yel)">Great job!<small>${sum(r)} of ${S.total}</small></span></span>${marks(r.length?r:Array(S.total).fill(0))}<p>Thanks for playing!</p></div>`;
+}
+function render(force){const k=screen();if(k!==lastKey||force){lastKey=k;$('app').innerHTML=view(k)}tickTimer();
+ const e=$('net');if(e){e.className='net'+(online?' on':'');e.textContent=online?'Online':'Connecting…'}}
+function tickTimer(){const t=$('ptm');if(t&&S&&S.phase==='q')t.textContent=Math.max(0,Math.ceil(S.left-(Date.now()-rcv)/1000))}
+
+function sendJoin(){if(N&&joined)N.pub('p',{t:'join',id:me.id,name:me.name,hero:me.hero})}
+function answer(a){if(!S||S.phase!=='q'||my[S.qi]!=null)return;my[S.qi]=a;sset('my',my);
+ const m={t:'ans',id:me.id,name:me.name,hero:me.hero,qi:S.qi,a};N.pub('p',m);setTimeout(()=>N.pub('p',{...m}),1500);
+ if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}render()}
+function begin(){joined=sget('joined',false);my=sget('my',{});
+ N=net(room,['state'],(sub,m)=>{if(sub!=='state'||!m||typeof m.seq!=='number'||m.seq<=lastSeq)return;lastSeq=m.seq;S=m;rcv=Date.now();render()},
+  n=>{const was=online;online=n;if(n>was)sendJoin();render()});
+ render()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.h!=null){me.hero=+b.dataset.h;document.querySelectorAll('.pick button').forEach(x=>x.setAttribute('aria-pressed',x===b));saveMe()}
+ else if(b.id==='ready'){const v=$('nm').value.trim().slice(0,14);if(!v){$('er').textContent='Write your name first!';$('nm').focus();return}
+  me.name=v;saveMe();joined=true;sset('joined',true);sendJoin();render()}
+ else if(b.dataset.a!=null)answer(+b.dataset.a);
+ else if(b.hasAttribute('data-edit')){joined=false;sset('joined',false);render()}
+});
+document.addEventListener('submit',e=>{e.preventDefault();const v=($('ci').value||'').replace(/\D/g,'');if(v.length!==4)return;
+ room=v;history.replaceState(null,'','?r='+room);begin()});
+setInterval(()=>{tickTimer();if(joined&&N&&online&&!inRoom()&&(!S||S.phase!=='end'))sendJoin()},3000);
+setInterval(tickTimer,250);
+if(room)begin();else render();
+}
+</script>
+</body>
+</html>
